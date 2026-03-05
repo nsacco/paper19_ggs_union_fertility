@@ -1,0 +1,813 @@
+---
+title: "Conjugal Dynamics and the Onset of Reproductive Life in Buenos Aires, Montevideo, and the Rest of Uruguay"
+subtitle: "A comparative analysis using the Generations and Gender Survey (GGS-II)"
+author:
+  - name: Victor Leocádio
+  - name: Ignacio Pardo
+  - name: Gabriela Pedetti
+  - name: Nicolás Sacco
+  - name: Ana Paula Verona
+date: last-modified
+date-format: long
+lang: en
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    code-fold: true
+    echo: false
+    fig-width: 9
+    fig-height: 6
+    link-citations: true
+    colorlinks: true
+  pdf:
+    documentclass: article
+    papersize: letter
+    fontsize: 11pt
+    geometry:
+      - margin=2.5cm
+    linestretch: 1.5
+    number-sections: true
+    toc: true
+    toc-depth: 3
+    colorlinks: true
+    linkcolor: NavyBlue
+    citecolor: Teal
+    urlcolor: BrickRed
+    link-citations: true
+bibliography: references.bib
+execute:
+  echo: false
+  warning: false
+  message: false
+  freeze: auto
+knitr:
+  opts_chunk:
+    fig.width: 7
+    fig.height: 5
+    dpi: 300
+abstract: |
+  This study provides a comparative analysis of partnership formation, union type, and the transition to parenthood across three Southern Cone regions---Buenos Aires, Montevideo, and the rest of Uruguay---using Wave 1 of the Generations and Gender Survey (GGS-II). Drawing on a sample of 9,486 respondents born between 1940 and 2004, we combine Kaplan-Meier estimation, Cox proportional hazards models stratified by educational attainment, union-to-birth interval analysis, Poisson models of completed fertility, second-birth event-history models, and a decomposition of pre-marital cohabitation prevalence to examine how regional context, birth cohort, sex, education, and union type shape the timing and quantum of family formation. Three findings stand out. First, cohabitation has become the near-universal mode of entry into first partnership in all three regions---over 94% of unions in the youngest cohort begin as cohabitation---yet cohabiting couples have a substantially shorter interval between union formation and first birth than married couples, suggesting that pregnancy and cohabitation are often near-simultaneous events. Second, educational attainment is the single strongest predictor of both birth timing and completed fertility: a 40 percentage-point gap in the cumulative probability of first birth by age 30 separates low- and high-education respondents, a gradient far larger than regional, cohort, or sex differentials. Third, sex-stratified models reveal that regional differentials are substantially stronger for women than for men in both union and birth timing, pointing to gendered pathways in the demographic differentiation of metropolitan and non-metropolitan populations.
+keywords:
+  - conjugal trajectories
+  - fertility
+  - age at first union
+  - age at first birth
+  - Montevideo
+  - Buenos Aires
+  - Uruguay
+  - Latin America
+---
+
+```{r}
+#| label: setup
+#| include: false
+
+library(tidyverse)
+library(survival)
+library(here)
+library(knitr)
+library(scales)
+library(broom)
+
+ggs   <- readRDS(here("data", "ggs_analytic.rds"))
+props <- readRDS(here("data", "ggs_proportions.rds"))
+
+pal_country <- c("Buenos Aires" = "#E63946", "Montevideo" = "#457B9D", "Rest of Uruguay" = "#2A9D8F")
+pal_sex     <- c("Male" = "#264653", "Female" = "#E76F51")
+pal_union   <- c("Marriage" = "#2A9D8F", "Cohabitation" = "#E9C46A")
+pal_events  <- c("First union" = "#457B9D",
+                  "First birth" = "#E63946",
+                  "Separated"   = "#F4A261")
+
+theme_set(
+  theme_minimal(base_size = 11) +
+    theme(
+      plot.title = element_text(face = "bold", size = 12),
+      plot.subtitle = element_text(color = "grey40", size = 10),
+      strip.text = element_text(face = "bold"),
+      legend.position = "bottom",
+      panel.grid.minor = element_blank()
+    )
+)
+```
+
+## Introduction {#sec-introduction}
+
+The relationship between conjugal trajectories and fertility has been a central concern in demography for decades. How individuals form, dissolve, and reform partnerships directly shapes their exposure to childbearing and, consequently, the quantum and tempo of fertility at the population level. In contexts where union instability is widespread and socially accepted, the interplay between partnership dynamics and reproductive behavior becomes especially complex, as repartnering may partially compensate for the fertility "lost" during periods of singleness following separation.
+
+At the same time, a far-reaching transformation in the timing of family formation has unfolded across low-fertility societies. The postponement of first births---driven by rising educational attainment, women's increased labor force participation, and shifting values around parenthood---has progressively shifted the onset of reproductive life to later ages. This delay intersects with partnership dynamics in consequential ways: later union formation compresses the reproductive window, while the type of first union (marriage versus cohabitation) may carry different implications for the pace and sequencing of transitions to parenthood.
+
+Uruguay and Argentina occupy a distinctive position in these debates. Both countries entered the second demographic transition early relative to the rest of Latin America, displaying precocious declines in marriage rates, rapid expansion of cohabitation, and rising union instability [@binstock2011; @cabella2009]. Yet despite their shared trajectory of family deinstitutionalization, the two countries---and specifically their capital metropolitan areas, Montevideo and Buenos Aires---have followed partially divergent paths in terms of fertility levels, adolescent childbearing, and the pace of fertility postponement. Montevideo, in particular, experienced an earlier and more pronounced decline in adolescent fertility and has displayed high levels of heterogeneity in first-birth timing across social groups [@nathan2019].
+
+This paper offers a comparative analysis of the relationship between conjugal trajectories and the onset of reproductive life in Buenos Aires, Montevideo, and the rest of Uruguay. Using Wave 1 of the Generations and Gender Survey (GGS-II), which provides standardized retrospective partnership and fertility histories for both men and women, we examine two core dimensions of the family formation calendar: (a) the mean age at first conjugal union by cohort, sex, and union type (marriage vs. cohabitation), and (b) the interval between first union and first birth. By comparing these dimensions across three regions, birth cohorts, and sexes, we aim to capture how the expansion of cohabitation and the broader postponement of family transitions have reshaped the entry into shared life and parenthood in the Southern Cone. The inclusion of the rest of Uruguay alongside Montevideo allows us to assess whether patterns observed in the capital extend to the country's interior or whether the metropolitan/non-metropolitan divide represents a meaningful axis of differentiation.
+
+Our analysis addresses several interrelated questions. First, how has the timing of first union formation evolved across cohorts in Buenos Aires, Montevideo, and the rest of Uruguay, and to what extent has the shift from marriage to cohabitation altered entry into partnership? Second, what is the relationship between union timing and the onset of fertility---does delayed union formation translate into a larger gap before the first birth, or do couples who form unions later accelerate the transition to parenthood? Third, how do these patterns vary by sex and educational attainment, and what do such differences reveal about the social stratification of family formation across metropolitan and non-metropolitan contexts?
+
+The remainder of the paper is organized as follows. @sec-background reviews the theoretical and empirical literature on unions and fertility, and on the fertility postponement transition. @sec-data-methods describes the data, sample, and analytical strategy. @sec-results presents the descriptive and event-history results. @sec-conclusions discusses the findings and their implications.
+## Background {#sec-background}
+
+### Unions and fertility
+
+Several mechanisms linking union instability and fertility have been identified in the demographic literature [see, for example, @fostik2023]. Probably the most salient is the simple fact of time spent in union. Any spell of singleness during the reproductive years reduces exposure to the risk of childbearing, whether because of delayed union formation, dissolution, or prolonged separation [@thomson2012]. Conversely, entering a new partnership re-establishes that exposure and can lead to renewed fertility [@fernandezsoto2020; @kalmijn2007].
+
+The extent to which fertility can be "caught up" depends critically on the timing of both separation and repartnering, since fecundability declines with age. Evidence from France and other European countries demonstrates that younger age at repartnering substantially increases the likelihood of childbearing in second unions [@beaujouan2013; @spijker2012]. In some cases, couples accelerate the decision to have children in new unions precisely to offset biological limits to reproduction, anticipating the possibility of age-related infertility [@beaujouan2008; @kalmijn2007].
+
+Union timing is thus decisive: delayed entry into first unions, late first births, or separation at older ages all combine to narrow the reproductive window and reduce opportunities for additional childbearing. By contrast, shorter intervals between separation and repartnering increase the odds of having children in higher-order unions [@beaujouan2010; @beaujouan2011]. Microsimulation studies reinforce this point, showing that nearly complete compensation for births lost due to union disruption would be possible only if separations typically occurred after the second birth and if nearly all women re-partnered [@winklerdworak2017].
+
+Beyond sheer exposure, motivational factors also shape fertility in new unions. The so-called "commitment effect" suggests that couples may choose to have a child to consolidate their new partnership, whereas the "sibling effect" emphasizes the role of children from prior unions in shaping the desire for additional births, and the "parenting status effect" highlights differences depending on whether one or both partners are childless [@thomson2004]. Consistent with these ideas, research shows that childbearing is more likely when at least one partner has no children, or when children from earlier unions are still young [@beaujouan2008; @buber2000].
+
+Patterns of union instability and their implications for fertility also vary considerably across regions. In Latin America, conjugal life has been rapidly deinstitutionalized over the past three decades, marked by the spread of cohabitation, rising divorce, and declining attachment to marriage as the normative setting for reproduction [@cherlin2016; @esteve2022]. Uruguay stands out as an early case, displaying clear and precocious signs of the second demographic transition [@binstock2011; @cabella2009]. Early research on women's conjugal trajectories in urban Montevideo documented pronounced educational stratification in union patterns, with lower-educated women entering partnerships earlier and experiencing greater instability [@fernandezsoto2010]. @cabella2017 further showed that consensual unions among young Uruguayans have expanded steadily, cutting across social classes. More recent life-course analysis of the same GGS data used in the present study confirms that these educational inequalities persist across cohorts: tertiary-educated women delay first union by nearly five years relative to their less-educated counterparts, while men exhibit less pronounced educational stratification [@pedetti2025]. Many studies have hypothesized that in societies where repartnering and separation are common and socially accepted, their impact on completed fertility is weaker [@fostik2023]. Two mechanisms underpin this expectation: first, the larger pool of individuals who re-enter the "risk set" of childbearing after separation; and second, the broader legitimacy attached to complex family trajectories, which reduces barriers to fertility in higher-order unions [@pelletier2016].
+
+### The Latin American cohabitation boom
+
+The rise of cohabitation in Latin America constitutes one of the most dramatic family transformations of recent decades [@esteve2022]. @esteve2012 documented a "cohabitation boom" beginning in the 1970s and accelerating through the 2000s: by 2010, cohabitation had become the dominant form of partnership among young adults in most countries. In Argentina and Uruguay, cohabitation rates among women aged 25--29 exceeded 65%, placing these countries among the regional leaders [@esteve2016]. This shift has been particularly dramatic in urban areas, where the traditional association between cohabitation and socioeconomic disadvantage has weakened as consensual unions have diffused across all social classes [@binstock2010; @binstock2011].
+
+A crucial distinction in the literature separates "traditional" from "modern" cohabitation. Traditional cohabitation---historically prevalent in Central America and the Caribbean---is typically associated with lower education and earlier childbearing, serving as a substitute for marriage among socially disadvantaged groups. Modern cohabitation, by contrast, functions more as a trial period before marriage or as a deliberate alternative to the institution, and is concentrated among educated women in the Southern Cone [@esteve2012; @esteve2016]. The coexistence of both forms complicates the interpretation of cohabitation's relationship with fertility: in some contexts, cohabitation accelerates the transition to parenthood; in others, it delays it.
+
+The implications for fertility are profound. @laplante2015 showed that across Latin America, the contribution of consensual unions to overall fertility has risen steadily since 1980, while the contribution of marital childbearing has declined. In Uruguay, this process has advanced furthest: the country transitioned from baby-boom fertility to ultra-low levels in a matter of decades, with consensual unions playing an increasingly central role in the reproductive regime [@cabreraschneider2022; @cabella2009].
+
+### The Second Demographic Transition in the Southern Cone
+
+The theoretical framework most commonly invoked to explain these changes is the Second Demographic Transition (SDT), originally developed for Western Europe [@lesthaeghe2014; @lesthaeghe2024]. The SDT posits that ideational shifts---increasing secularization, growing individual autonomy, rising gender egalitarianism, and the spread of post-materialist values---drive a set of interrelated changes: sustained sub-replacement fertility, the diversification of living arrangements, the spread of cohabitation, and the growing disconnection between marriage and reproduction.
+
+Uruguay has long been identified as the Latin American country closest to the European SDT model, displaying precocious signs of union deinstitutionalization, rising divorce, and declining marriage rates [@cabella2009; @binstock2011]. Buenos Aires has followed a similar trajectory, albeit with some delay and important differences---notably a more socially stratified pattern of cohabitation adoption [@binstock2010]. The simultaneous rise of cohabitation and postponement of fertility in both countries raises the question of whether the mechanisms documented in European SDT research apply with equal force in the Latin American context, or whether the region's distinct sociocultural and institutional environment produces qualitatively different family formation pathways.
+
+Yet the applicability of the SDT framework to Latin America is not without debate. The historical coexistence of consensual unions alongside marriage---rooted in colonial-era social structures---means that the *novelty* of cohabitation is less clear than in Europe, where it emerged as a genuinely new form of partnership in the 1960s and 1970s [@esteve2012]. Moreover, in Latin America the rise of cohabitation has often preceded rather than accompanied fertility postponement, reversing the European sequence [@lesthaeghe2014]. These observations suggest that while the SDT provides a useful lens, its predictions must be tested empirically in each context rather than assumed.
+
+### Lessons from the European GGS evidence
+
+The Generations and Gender Survey (GGS) has generated a rich comparative literature on partnership dynamics and fertility in Europe, providing a valuable benchmark for our South American analysis. Using harmonized partnership histories from the first round of the GGS, @perelli2012 analyzed union status transitions during the transition to parenthood across eleven European countries. They found that the relationship between cohabitation and childbearing varies dramatically by context: in some countries (e.g., France, Norway), most women enter parenthood while cohabiting and later formalize their union through marriage; in others (e.g., Poland, Hungary), marriage remains the normative prerequisite for parenthood. This contextual heterogeneity underscores the danger of generalizing about cohabitation's effect on fertility without attention to local norms and institutional arrangements.
+
+European GGS research has also revealed a strong education gradient in the relationship between cohabitation and childbearing. In most Western European countries, childbearing within cohabitation carries a negative educational gradient---women with less education are more likely to have children in consensual unions [@perelli2012; @beaujouan2013]. This pattern echoes findings from Argentina and Uruguay, where lower-educated women enter both unions and parenthood earlier and disproportionately within cohabitation [@nathan2019]. However, the education gradient appears to be steeper in South America than in Northern Europe, a comparison we revisit with our own data.
+
+Finally, European evidence confirms that the interval between union formation and first birth is a critical but understudied dimension of family formation. Studies using GGS data show that this interval varies substantially by union type, education, and country, with cohabiting couples generally proceeding to parenthood more rapidly than married couples in some countries but more slowly in others [@perelli2012; @beaujouan2008]. Our analysis of the Buenos Aires, Montevideo, and rest-of-Uruguay data contributes to this debate by documenting the union-to-birth interval in a context where cohabitation has become the near-universal mode of partnership entry.
+
+### The fertility postponement transition
+
+One of the most striking demographic changes in recent decades has been the shift of childbearing to later ages in low-fertility societies. The historical pattern of large families formed at relatively late reproductive ages has largely disappeared and has been replaced by delayed first and second births, often well into women's thirties. The mean age at first birth now surpasses 30 in several developed countries and shows no sign of stabilizing or reversing. Even in higher fertility regions, adolescent fertility has declined and the onset of family formation has been postponed [@sobotka2018].
+
+In Europe, tempo effects linked to delayed fertility played a central role in the emergence of "lowest-low fertility" during the late twentieth century [@sobotka2004]. The downward distortion of period fertility indicators amplified the decline, although whether this reflected a permanent structural change or a timing-related artifact remains contested. Research has repeatedly shown that later childbearing seldom offsets earlier declines, and that the balance between the two processes varies substantially across countries [@beaujouan2021]; indeed, Beaujouan [-@beaujouan2023] has argued that the conventional notions of "postponement" and "recuperation" are misleading because they imply pre-set fertility targets that are not necessarily part of women's intentions, proposing instead the more neutral terminology of "fertility delay" and "increase in later fertility."
+
+Postponement has also contributed to increasing heterogeneity in the age at first birth. As fertility began to be delayed, differences across social groups widened, particularly in contexts where women's socioeconomic backgrounds strongly shaped family formation. Uruguay provides a striking illustration: having entered the postponement transition relatively early, it initially exhibited some of the highest levels of heterogeneity in first-birth timing [@nathan2019]. However, this variation has diminished in recent years, largely as a result of declining adolescent fertility rates. More generally, the shift toward delayed childbearing is progressing across Latin America, with the same pattern of substantial reductions in adolescent fertility and an accelerated movement toward ultra-low fertility levels [@roserobixby2009; @pardo2025].
+
+Education stands out as a key driver of delayed fertility. Its impact operates through career incentives, opportunity costs, and cultural change, but also through the simple fact of prolonged enrollment and later exits from education. Yet the individual-level association between education and birth timing does not automatically explain aggregate trends. As @neels2017 emphasize, macroeconomic forces and policy-driven expansion of educational participation must be considered as major contributors to the widespread fertility delay observed across developed countries. Systematic reviews confirm a broad range of factors behind delayed fertility: access to reliable contraception, women's educational and labor market gains, shifting values and gender norms, greater partnership instability, limited housing opportunities, economic uncertainty, and the absence of supportive family policies [@mills2011].
+
+Finally, delayed fertility should be seen in the wider context of delayed transitions to adulthood. Later departures from the parental home, delayed partnerships, and postponed labor market integration are all part of a broader reordering of the life course. Fertility delay is thus one dimension of a larger process of postponement that characterizes contemporary adulthood.
+## Data and Methods {#sec-data-methods}
+
+### Data source
+
+This study draws on Wave 1 of the Generations and Gender Survey (GGS-II), a large-scale, cross-national survey programme coordinated by the Generations and Gender Programme [@gauthier2022ggs]. The GGS-II collects retrospective partnership and fertility histories along with detailed information on sociodemographic characteristics, household composition, and attitudes toward family formation. We use the Harmonized Histories II dataset [@schumann2024hh], which provides a standardized set of variables across all participating countries following the harmonization procedures developed by @perelli2010hh. Survey weights are obtained from the country-specific GGS-II files for Argentina [@lago2024ar] and Uruguay [@anzalone2023uy]. A detailed description of the GGS-II programme, its survey modules, and the Harmonized Histories variables used in this study is provided in the @sec-annex.
+
+Our analysis focuses on three regions: Buenos Aires (Argentina), Montevideo (Uruguay), and the rest of Uruguay (i.e., all departments outside Montevideo). Both countries participated in GGS-II, with fieldwork conducted in 2022. The Buenos Aires sample covers the Ciudad Autónoma de Buenos Aires (CABA), home to approximately 3.1 million inhabitants according to the 2022 Argentine census. CABA is the most urbanized and economically diversified jurisdiction in Argentina, with high levels of educational attainment, a large service sector, and a demographic profile characterized by low fertility, advanced population aging, and net negative internal migration in recent decades. The Uruguay sample covers the entire country (approximately 3.5 million inhabitants according to the 2023 Uruguayan census), which we disaggregate using the REGION variable in the Harmonized Histories into two sub-samples. Montevideo, the country's capital and only major metropolitan area, concentrates roughly 1.3 million inhabitants---37% of the national population---and displays the highest levels of educational attainment, labor force participation, and access to reproductive health services in the country. The rest of Uruguay (approximately 2.2 million inhabitants) encompasses a heterogeneous set of departments spanning the Atlantic coast (Maldonado, Rocha), the agricultural interior (Soriano, Flores, Durazno), the northern border with Brazil (Rivera, Cerro Largo), and the western littoral (Salto, Paysandú). These regions are characterized by lower population density, greater reliance on agriculture and livestock, earlier ages at union formation and first birth, and higher completed fertility than Montevideo, making them a useful contrast for assessing whether capital-city patterns extend to the country's interior.
+
+After restricting to respondents with valid birth year and region information, the analytical sample comprises **9,486 respondents**: 2,393 from Buenos Aires, 4,157 from Montevideo, and 2,936 from the rest of Uruguay. Using the survey design weights, the sample represents a target population of approximately 6.6 million adults of reproductive age across the three regions. @fig-map-regions provides a geographic overview of the three study regions and their key demographic indicators.
+
+```{r}
+#| label: fig-map-regions
+#| fig-cap: "Study regions and key demographic indicators"
+#| fig-width: 10
+#| fig-height: 8
+
+knitr::include_graphics(here("output", "figures", "fig_00_study_regions.png"))
+```
+
+### Study population and cohort definitions
+
+```{r}
+#| label: tbl-sample
+#| tbl-cap: "Sample characteristics by region"
+
+tab <- ggs %>%
+  group_by(country) %>%
+  summarise(
+    N = n(),
+    `% Female` = round(mean(sex == "Female", na.rm = TRUE) * 100, 1),
+    `Mean age` = round(mean(age_at_survey, na.rm = TRUE), 1),
+    `% Ever in union` = round(mean(ever_union, na.rm = TRUE) * 100, 1),
+    `% Ever had child` = round(mean(ever_birth, na.rm = TRUE) * 100, 1),
+    `Mean age union` = round(mean(age_union1, na.rm = TRUE), 1),
+    `Mean age 1st birth` = round(mean(age_birth1, na.rm = TRUE), 1),
+    `Mean children` = round(mean(n_children, na.rm = TRUE), 2),
+    `% Cohabitation` = round(mean(union1_type_simple == "Cohabitation", na.rm = TRUE) * 100, 1),
+    .groups = "drop"
+  ) %>%
+  rename(Region = country)
+
+kable(tab, digits = 1)
+```
+
+Respondents were born between 1940 and 2005, spanning over six decades of demographic change. We organize the sample into **five-year birth cohorts** (e.g., 1940--1944, 1945--1949, ..., 2000--2004), which we further group into broader categories for analytical clarity: 1940--54, 1955--64, 1965--74, 1975--84, 1985--94, and 1995+. This cohort structure allows us to trace generational shifts in the timing and sequencing of partnership and fertility events while maintaining sufficient cell sizes for stratified analysis. We retain the full age range of respondents (rather than restricting to ages 40--60 as in some completed-fertility studies) in order to capture the experience of younger cohorts whose partnership and fertility calendars are still unfolding, while acknowledging that right-censoring affects estimates for the most recent cohorts.
+
+### Key variables
+
+Our analysis centers on a set of variables derived from the Harmonized Histories:
+
+**Partnership variables.** We identify respondents who have ever formed a conjugal union (`UNION_1`) and compute the age at first union from the year of union formation (`UNION_Y1`) and year of birth (`BORN_Y`). We classify the type of first union as *marriage* or *cohabitation* based on whether a marriage occurred within the first partnership (`MARR_1`). We also identify union dissolution (`SEP_1`) and compute the age at first separation, which allows us to measure first union duration.
+
+**Fertility variables.** We identify respondents who have ever had a child (`KID_1`), compute the age at first birth from the year of first child (`KID_Y1`), and derive the total number of children. We compute the interval between age at first union and age at first birth, which captures the pace of the transition to parenthood following union formation. We also construct a sequencing indicator that classifies respondents according to whether their first birth occurred *before*, *at the same age as*, or *after* their first union.
+
+**Control variables.** We include sex (male/female), birth cohort (five-year groups), and educational attainment (three levels: lower secondary or less, upper secondary, tertiary or more), based on the harmonized `EDU_3` variable in the Harmonized Histories.
+
+**Survey weights.** We apply the design weights provided in the GGS-II country-specific files, merged via the original respondent identifier (`ARID`). All descriptive statistics and survival estimates incorporate these weights.
+
+### Data quality
+
+We flag and exclude from event-timing computations respondents with implausible ages at first union (below 12 or above 55 years) and at first birth (below 12 or above 50 years). This affected 101 union ages and 48 birth ages, which were set to missing. Imputation flags provided in the Harmonized Histories (e.g., `IUNION_M1` for month of first union) were reviewed but not used to exclude observations, as the harmonization procedure already applies conservative imputation rules.
+
+### Analytical strategy
+
+Our analysis proceeds in four steps:
+
+1. **Descriptive analysis.** We present the composition of the sample by region, sex, and cohort, and describe the distribution of key outcome variables (age at first union, age at first birth, union type, sequencing). We use weighted proportions and cross-tabulations to characterize differences across Buenos Aires, Montevideo, and the rest of Uruguay.
+
+2. **Event-history analysis.** We construct person-period data by expanding each respondent's record from age 15 (assumed onset of risk for union formation and childbearing) to the age at event or right-censoring (the earlier of age at survey or age 50). We estimate Kaplan-Meier survival curves for the transitions to first union and first birth, stratified by region, sex, cohort, and educational attainment. Log-rank tests are used to assess whether differences between strata are statistically significant.
+
+3. **Multivariate models.** We fit Cox proportional hazards models to examine the association between region, cohort, sex, educational attainment, and union type on the timing of first union and first birth, net of other covariates. Three models are estimated: (a) time to first union; (b) time to first birth; and (c) time to first birth, conditional on having formed a union. We test the proportional hazards assumption using Schoenfeld residuals. Given evidence that education violates the proportional hazards assumption, we stratify all three models by educational attainment, allowing the baseline hazard to vary across education levels while still estimating common coefficients for the remaining covariates. We also estimate separate models for men and women, since sex is the strongest PH violator and gendered patterns in family formation processes warrant distinct analysis.
+
+4. **Union-to-birth interval analysis.** Among respondents who have experienced both a first union and a first birth, we analyze the interval between age at first union and age at first birth. We present the distribution of this interval by region, cohort, and union type (marriage vs. cohabitation), which sheds light on whether delayed union entry is followed by accelerated fertility or by further postponement of parenthood.
+
+5. **Completed fertility models.** For women aged 40 and older---whose fertility can be considered essentially complete---we estimate Poisson regression models of children ever born (CEB) as a function of conjugal status (never partnered, ever cohabited, ever married), educational attainment, and age. These models complement the event-history analysis by examining whether the timing effects documented above translate into differences in the *quantum* of fertility.
+
+6. **Second-birth analysis.** To examine whether the patterns of postponement and union-type differentiation extend beyond first births, we estimate a Cox PH model for the transition from first to second birth, conditional on having had a first child. The clock runs from the age at first birth; the event is the second birth. This analysis directly addresses the question of whether fertility decline is driven by within-union behavioral changes or by shifts in partnership composition.
+
+7. **Pre-marital cohabitation prevalence.** We decompose the first union type into three categories---direct marriage, cohabitation without subsequent marriage, and pre-marital cohabitation (cohabited first, then married)---to examine the changing composition of union formation pathways across cohorts and regions.
+
+8. **Childlessness analysis.** To test the hypothesis that later union formation increases the probability of remaining permanently childless, we restrict the sample to ever-unioned respondents aged 35 and over (n = 5,549) and estimate a logistic regression of childlessness (binary: no children ever born) on age at first union as a continuous predictor, controlling for region, sex, cohort, and education. We complement the model with predicted probability curves and observed childlessness rates stratified by union-age category.
+
+All analyses are conducted in R (version `r paste0(R.version$major, ".", R.version$minor)`) using the `survival`, `tidyverse`, and `haven` packages. The full analysis code is available in the project repository.
+## Results {#sec-results}
+
+
+
+### Sample description
+
+@tbl-sample presents the main characteristics of the analytical sample across the three study regions. The Uruguayan sub-samples---Montevideo (n = 4,157) and the rest of Uruguay (n = 2,936)---are substantially larger than Buenos Aires (n = 2,393), reflecting differences in survey design. Key regional differences emerge: respondents in the rest of Uruguay display the earliest mean ages at first union and first birth, while Buenos Aires shows the latest. Cohabitation as the first union type is prevalent in all three regions, with Buenos Aires displaying a slightly higher rate than the Uruguayan regions.
+
+### The shift from marriage to cohabitation
+
+```{r}
+#| label: fig-union-type
+#| fig-cap: "Type of first union by birth cohort and region"
+#| fig-width: 10
+#| fig-height: 5.5
+
+tab_union <- ggs %>%
+  filter(ever_union, !is.na(cohort_broad), cohort_broad != "1995+") %>%
+  count(country, cohort_broad, union1_type_simple) %>%
+  group_by(country, cohort_broad) %>%
+  mutate(pct = n / sum(n) * 100) %>%
+  ungroup()
+
+ggplot(tab_union,
+       aes(x = cohort_broad, y = pct, fill = union1_type_simple)) +
+  geom_col(position = "stack", width = 0.7) +
+  facet_wrap(~ country) +
+  scale_fill_manual(values = pal_union) +
+  labs(x = "Birth cohort", y = "Percentage", fill = "Union type") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+@fig-union-type displays a dramatic transformation in the type of first union across birth cohorts. In the oldest cohort (1940--54), approximately two-thirds of first unions began as marriages in all three regions. The share of cohabitation has risen steadily in each successive cohort. By the 1985--94 cohort, cohabitation accounts for over 94% of first unions in all three regions---a near-complete replacement of marriage as the modal entry into partnership. The trajectory is strikingly parallel across Buenos Aires, Montevideo, and the rest of Uruguay, suggesting that the expansion of cohabitation is part of a broader regional trend that transcends the metropolitan/non-metropolitan divide.
+
+### Timing of first union: Kaplan-Meier estimates
+
+```{r}
+#| label: fig-km-union
+#| fig-cap: "Kaplan-Meier estimates of cumulative probability of first union by region and sex"
+#| fig-width: 9
+#| fig-height: 5.5
+
+surv_data <- ggs %>%
+  filter(!is.na(age_at_survey), age_at_survey >= 15) %>%
+  mutate(
+    time = if_else(ever_union & !is.na(age_union1),
+                   pmin(age_union1, 50), pmin(age_at_survey, 50)),
+    status = if_else(ever_union & !is.na(age_union1) & age_union1 <= 50, 1L, 0L)
+  )
+
+km <- survfit(Surv(time, status) ~ country + sex, data = surv_data)
+km_df <- broom::tidy(km) %>%
+  separate(strata, into = c("country_str", "sex_str"), sep = ", ") %>%
+  mutate(
+    country = str_remove(country_str, "country="),
+    sex = str_remove(sex_str, "sex=")
+  )
+
+ggplot(km_df, aes(x = time, y = 1 - estimate,
+                   color = country, linetype = sex)) +
+  geom_step(linewidth = 0.8) +
+  scale_color_manual(values = pal_country) +
+  scale_y_continuous(limits = c(0, 1), labels = scales::percent) +
+  coord_cartesian(xlim = c(15, 45)) +
+  labs(x = "Age", y = "Cumulative probability",
+       color = "Region", linetype = "Sex")
+```
+
+@fig-km-union presents Kaplan-Meier estimates of the cumulative probability of entering a first union. Several patterns emerge. First, union formation occurs earlier in Montevideo and the rest of Uruguay than in Buenos Aires across all ages: by age 25, approximately 50% of Montevideo women have entered a first union, compared to roughly 35% in Buenos Aires. Second, within each region, women form unions earlier than men, with a gap of roughly 2--3 years in median age at first union. Third, by age 40, cumulative union entry reaches approximately 83% in Montevideo and 72% in Buenos Aires, indicating that a non-trivial fraction of the Buenos Aires population remains without a union experience throughout the reproductive ages.
+
+### Timing of first birth
+
+```{r}
+#| label: fig-km-birth
+#| fig-cap: "Kaplan-Meier estimates of cumulative probability of first birth by region and sex"
+#| fig-width: 9
+#| fig-height: 5.5
+
+surv_birth <- ggs %>%
+  filter(!is.na(age_at_survey), age_at_survey >= 15) %>%
+  mutate(
+    time = if_else(ever_birth & !is.na(age_birth1),
+                   pmin(age_birth1, 50), pmin(age_at_survey, 50)),
+    status = if_else(ever_birth & !is.na(age_birth1) & age_birth1 <= 50, 1L, 0L)
+  )
+
+km_b <- survfit(Surv(time, status) ~ country + sex, data = surv_birth)
+km_b_df <- broom::tidy(km_b) %>%
+  separate(strata, into = c("country_str", "sex_str"), sep = ", ") %>%
+  mutate(
+    country = str_remove(country_str, "country="),
+    sex = str_remove(sex_str, "sex=")
+  )
+
+ggplot(km_b_df, aes(x = time, y = 1 - estimate,
+                     color = country, linetype = sex)) +
+  geom_step(linewidth = 0.8) +
+  scale_color_manual(values = pal_country) +
+  scale_y_continuous(limits = c(0, 1), labels = scales::percent) +
+  coord_cartesian(xlim = c(15, 45)) +
+  labs(x = "Age", y = "Cumulative probability",
+       color = "Region", linetype = "Sex")
+```
+
+@fig-km-birth shows corresponding Kaplan-Meier curves for the transition to first birth. The inter-regional gap is again evident: Montevideo respondents begin childbearing earlier, with the cumulative probability of parenthood diverging from Buenos Aires already in the late teens and early twenties. Gender differences in the timing of first birth are less pronounced than for union formation, particularly in Montevideo, where the male and female curves track closely until the late twenties.
+
+### Mean age at first union and first birth across cohorts
+
+```{r}
+#| label: fig-mean-age
+#| fig-cap: "Mean age at first union and first birth by birth cohort"
+#| fig-width: 10
+#| fig-height: 5.5
+
+fig_data <- ggs %>%
+  filter(!is.na(cohort_broad), cohort_broad != "1995+") %>%
+  group_by(country, cohort_broad) %>%
+  summarise(
+    `First union` = mean(age_union1, na.rm = TRUE),
+    `First birth` = mean(age_birth1, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  pivot_longer(cols = c(`First union`, `First birth`),
+               names_to = "event", values_to = "mean_age") %>%
+  mutate(event = factor(event, levels = c("First union", "First birth")))
+
+ggplot(fig_data, aes(x = cohort_broad, y = mean_age,
+                      color = event, group = event)) +
+  geom_point(size = 3) +
+  geom_line(linewidth = 0.8) +
+  facet_wrap(~ country) +
+  scale_color_manual(values = c("First union" = "#457B9D",
+                                 "First birth" = "#E63946")) +
+  labs(x = "Birth cohort", y = "Mean age", color = "") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+@fig-mean-age displays mean ages at first union and first birth by cohort and region. In Buenos Aires, the mean age at first union rises from 26.5 (1940--54 cohort) to a peak of 28.3 (1965--74 cohort), before declining to around 25 in the most recent cohorts. The mean age at first birth follows a parallel but slightly higher trajectory, hovering between 27 and 28 years for the earlier cohorts. In Montevideo, both means are systematically lower---approximately 25 for first union and 26 for first birth in the older cohorts---but follow a similar pattern across cohorts.
+
+The decline observed in the youngest cohorts (1985--94) should be interpreted with caution: because many respondents in these cohorts are still young (aged 28--37 at survey), those who have not yet formed a union or had a child are censored, and the observed means are conditional on having experienced the event at a relatively young age. The Kaplan-Meier estimates in @fig-km-union and @fig-km-birth, which properly account for right-censoring, are more reliable indicators of the underlying timing distributions.
+
+### Sequencing of union and birth
+
+```{r}
+#| label: fig-sequencing
+#| fig-cap: "Sequencing of first union and first birth by cohort and region"
+#| fig-width: 11
+#| fig-height: 5.5
+
+seq_data <- ggs %>%
+  filter(!is.na(sequence), !is.na(cohort_broad),
+         cohort_broad != "1995+") %>%
+  count(country, cohort_broad, sequence) %>%
+  group_by(country, cohort_broad) %>%
+  mutate(pct = n / sum(n) * 100) %>%
+  ungroup()
+
+ggplot(seq_data, aes(x = cohort_broad, y = pct, fill = sequence)) +
+  geom_col(position = "stack", width = 0.7) +
+  facet_wrap(~ country) +
+  scale_fill_brewer(palette = "Set2") +
+  labs(x = "Birth cohort", y = "Percentage", fill = "") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+@fig-sequencing examines the ordering of first union and first birth. The normative sequence---union first, then birth---remains the most common pattern across all cohorts and in all three regions. In Montevideo, the share of respondents following this sequence declines from 54% (1940--54 cohort) to 34.4% (1985--94 cohort); in Buenos Aires, the decline is even steeper, from 47.8% to 22.9%. The share reporting "birth before union" increases in all regions, particularly among women in the youngest cohorts, where nearly one in five Buenos Aires women (19.1%) had their first child before forming a union. Meanwhile, the share of respondents with "union only (no birth)" rises across cohorts, consistent with the growing disconnection between union formation and childbearing---especially among younger, more educated respondents.
+
+### Cumulative proportions by age, cohort, sex, and region
+
+```{r}
+#| label: fig-area
+#| fig-cap: "Cumulative proportion experiencing first union, first birth, and union dissolution by age"
+#| fig-width: 14
+#| fig-height: 7
+
+area_data <- props %>%
+  filter(!is.na(cohort_broad), cohort_broad != "1995+") %>%
+  select(country, sex, cohort_broad, Age,
+         prop_union, prop_birth, prop_separated) %>%
+  pivot_longer(cols = c(prop_union, prop_birth, prop_separated),
+               names_to = "event", values_to = "proportion") %>%
+  mutate(
+    event = factor(
+      case_when(
+        event == "prop_union" ~ "First union",
+        event == "prop_birth" ~ "First birth",
+        event == "prop_separated" ~ "Separated"
+      ),
+      levels = c("First union", "First birth", "Separated")
+    )
+  )
+
+ggplot(area_data, aes(x = Age, y = proportion, fill = event)) +
+  geom_area(alpha = 0.6, position = "identity",
+            linewidth = 0.3, color = "white") +
+  facet_grid(country ~ cohort_broad + sex) +
+  scale_fill_manual(values = pal_events) +
+  scale_y_continuous(limits = c(0, 1), labels = scales::percent) +
+  labs(x = "Age", y = "Proportion", fill = "")
+```
+
+@fig-area provides a comprehensive view of the age-specific accumulation of first unions, first births, and first union dissolutions, stratified simultaneously by region, sex, and cohort. This visualization---modeled on the approach used by @cabella2009 and adapted from the original Stata analysis of GGS Uruguay---reveals several patterns. The union and birth curves shift rightward in more recent cohorts, reflecting the overall postponement of family transitions. The gap between the union and birth curves indicates the interval between partnership formation and parenthood, which appears to vary by cohort and region. The separation curves show that dissolution becomes increasingly common at younger ages in more recent cohorts, consistent with rising union instability.
+
+### Summary of descriptive findings
+
+The descriptive analysis reveals both convergence and divergence across the three regions. All three share a dramatic decline in marriage as the modal type of first union, with cohabitation reaching near-universality among the youngest cohorts. They also share a pattern of earlier union formation among women and earlier fertility onset in Montevideo and the rest of Uruguay. However, Buenos Aires exhibits lower rates of ever forming a union, later mean ages at first union and first birth, and somewhat higher rates of marriage even among recent cohorts. These descriptive patterns motivate the multivariate analysis below.
+
+### Cox proportional hazards models
+
+We estimate three Cox models to assess the independent effects of region, sex, birth cohort, and educational attainment on the hazard of (1) entering a first union and (2) having a first birth, plus a third model that adds union type to the first-birth transition among respondents who have formed a union.
+
+```{r}
+#| label: tbl-cox
+#| tbl-cap: "Cox proportional hazards models: hazard ratios for first union and first birth"
+
+library(broom)
+
+cox_union <- read_csv(here("output", "tables", "tab_04_cox_union.csv"),
+                      show_col_types = FALSE)
+cox_birth <- read_csv(here("output", "tables", "tab_05_cox_birth.csv"),
+                      show_col_types = FALSE)
+cox_birth_u <- read_csv(here("output", "tables", "tab_06_cox_birth_union.csv"),
+                        show_col_types = FALSE)
+
+all_models <- bind_rows(cox_union, cox_birth, cox_birth_u) %>%
+  mutate(
+    label = case_when(
+      term == "countryMontevideo"   ~ "Montevideo (ref: Buenos Aires)",
+      term == "sexMale"             ~ "Male (ref: Female)",
+      term == "cohort_broad1955-64" ~ "1955–64 (ref: 1940–54)",
+      term == "cohort_broad1965-74" ~ "1965–74",
+      term == "cohort_broad1975-84" ~ "1975–84",
+      term == "cohort_broad1985-94" ~ "1985–94",
+      term == "educationMedium"     ~ "Medium (ref: Low)",
+      term == "educationHigh"       ~ "High",
+      term == "union1_type_simpleCohabitation" ~ "Cohabitation (ref: Marriage)",
+      TRUE ~ term
+    ),
+    HR = paste0(round(estimate, 2), " [",
+                round(conf.low, 2), ", ",
+                round(conf.high, 2), "]"),
+    sig = case_when(
+      p.value < 0.001 ~ "***",
+      p.value < 0.01  ~ "**",
+      p.value < 0.05  ~ "*",
+      TRUE ~ ""
+    )
+  ) %>%
+  select(Model = model, Variable = label, `HR [95% CI]` = HR, ` ` = sig)
+
+kable(all_models)
+```
+
+#### First union formation
+
+@tbl-cox presents the hazard ratios from the three Cox models. For the transition to first union (Model 1), respondents in Montevideo have a 37% higher hazard of entering a first union at any given age compared to Buenos Aires (HR = 1.37, 95% CI: 1.28--1.46, *p* < .001). Men form unions significantly later than women (HR = 0.80). Education shows a strong gradient for union formation: respondents with tertiary education have a 16% lower hazard than those with primary education (HR = 0.84), while there is no significant difference between medium and low education. Notably, cohort effects on union formation are not statistically significant, suggesting that the overall pace of union entry has been relatively stable across generations---even as the *type* of union has shifted dramatically.
+
+```{r}
+#| label: fig-forest-union
+#| fig-cap: "Forest plot: hazard ratios from Cox PH model for first union"
+#| fig-width: 9
+#| fig-height: 5
+
+knitr::include_graphics(here("output", "figures", "fig_07_cox_forest_union.png"))
+```
+
+#### First birth
+
+The first birth model (Model 2) reveals stronger effects of both region and education. Montevideo respondents have a 21% higher hazard of a first birth (HR = 1.21), and the gender gap is larger---men's hazard of becoming a parent is 34% lower than women's (HR = 0.66). The education gradient is steep: respondents with medium education have a 31% lower hazard than those with low education (HR = 0.69), and tertiary-educated respondents have a 51% lower hazard (HR = 0.49). This confirms that education is a much stronger predictor of the timing of first birth than of first union. Cohort effects are significant only for the youngest group: the 1985--94 cohort has a 34% lower hazard of first birth than the 1940--54 reference (HR = 0.67, *p* < .001), consistent with the expected fertility postponement in younger generations.
+
+```{r}
+#| label: fig-forest-birth
+#| fig-cap: "Forest plot: hazard ratios from Cox PH model for first birth"
+#| fig-width: 9
+#| fig-height: 5
+
+knitr::include_graphics(here("output", "figures", "fig_08_cox_forest_birth.png"))
+```
+
+#### First birth conditional on union type
+
+Model 3 restricts the analysis to respondents who have formed a union and adds union type as a predictor. Cohabitation is associated with a 35% lower hazard of first birth compared to marriage (HR = 0.65, *p* < .001). This finding supports the hypothesis that marriage continues to carry stronger pronatalist norms or practical incentives for childbearing, even in contexts where cohabitation has become near-universal. With union type controlled, the Montevideo effect attenuates (HR = 1.12) and the education gradient remains steep.
+
+#### KM curves by cohort
+
+```{r}
+#| label: fig-km-cohort-union
+#| fig-cap: "Cumulative probability of first union by birth cohort and region"
+#| fig-width: 11
+#| fig-height: 5.5
+
+knitr::include_graphics(here("output", "figures", "fig_09_km_union_cohort.png"))
+```
+
+```{r}
+#| label: fig-km-cohort-birth
+#| fig-cap: "Cumulative probability of first birth by birth cohort and region"
+#| fig-width: 11
+#| fig-height: 5.5
+
+knitr::include_graphics(here("output", "figures", "fig_10_km_birth_cohort.png"))
+```
+
+@fig-km-cohort-union and @fig-km-cohort-birth decompose the KM estimates by birth cohort and region. In Buenos Aires, the first-union curves are relatively bundled---confirming the absence of significant cohort effects in the Cox model. In Montevideo, younger cohorts show a clear trend toward earlier entry. For first births, the picture is more differentiated: younger cohorts in all three regions show slower accumulation of first births, particularly between ages 20 and 30, consistent with the postponement narrative.
+
+**Note on the proportional hazards assumption.** The Schoenfeld residual tests indicate that the proportional hazards assumption is violated globally in all three models. This suggests that the effects of some predictors (particularly education and sex) vary with age. To address this, we re-estimate all three models stratifying by education, which allows the baseline hazard to differ across educational levels while still estimating common coefficients for the other covariates.
+
+### Stratified Cox models
+
+Stratifying by education substantially improves model fit. In the stratified first-birth model, the regional effect on birth timing (Montevideo HR = 1.22) remains robust, and the PH violation for region is no longer significant (*p* = 0.18), indicating that the Montevideo effect is now approximately constant over age. The sex and cohort effects remain significant. The cohabitation effect in the birth|union model is stable (HR = 0.66, *p* < .001), confirming that the union-type differential in childbearing is not an artifact of educational composition.
+
+```{r}
+#| label: fig-cox-comparison
+#| fig-cap: "Comparison of unstratified and education-stratified Cox models for first union"
+#| fig-width: 10
+#| fig-height: 5
+
+knitr::include_graphics(here("output", "figures", "fig_11_cox_comparison.png"))
+```
+
+@fig-cox-comparison shows that the point estimates remain very similar between the unstratified and stratified specifications. The Montevideo and sex effects are preserved, and cohort effects remain non-significant for union formation. This robustness check strengthens our confidence in the substantive findings.
+
+### The education gradient in family formation
+
+```{r}
+#| label: fig-km-edu-union
+#| fig-cap: "Cumulative probability of first union by education and region"
+#| fig-width: 11
+#| fig-height: 5.5
+
+knitr::include_graphics(here("output", "figures", "fig_14_km_union_edu.png"))
+```
+
+```{r}
+#| label: fig-km-edu-birth
+#| fig-cap: "Cumulative probability of first birth by education and region"
+#| fig-width: 11
+#| fig-height: 5.5
+
+knitr::include_graphics(here("output", "figures", "fig_15_km_birth_edu.png"))
+```
+
+@fig-km-edu-union and @fig-km-edu-birth reveal striking differences in the pace of family formation by educational attainment. For first unions, the education gradient is modest: respondents with low education enter unions only slightly earlier than those with high education. However, for first births, the gradient is dramatic. In Buenos Aires, by age 30, approximately 70% of low-education women have had a first birth, compared to roughly 30% of high-education women---a 40 percentage-point gap. The pattern is similar in Montevideo, though with earlier childbearing overall. This visual evidence confirms the Cox model finding that education is a far stronger predictor of birth timing than of union timing.
+
+```{r}
+#| label: tbl-education
+#| tbl-cap: "Family formation indicators by education level and region"
+
+tab_edu <- read_csv(here("output", "tables", "tab_09_education.csv"),
+                    show_col_types = FALSE)
+kable(tab_edu)
+```
+
+@tbl-education summarizes key indicators by education. In Buenos Aires, high-education respondents have a mean age at first birth of 30.0—nearly five years later than low-education respondents (25.3). They also have fewer children on average (1.22 vs. 2.18). In Montevideo, the pattern is similar: high-education respondents delay childbearing by about four years (27.8 vs. 23.9) and have fewer children (1.56 vs. 2.64). Notably, the prevalence of cohabitation is high across all education levels, but is highest among the least educated (73.8% in BA, 66.0% in MV).
+
+### The union-to-birth interval
+
+```{r}
+#| label: fig-interval
+#| fig-cap: "Mean union-to-birth interval by cohort and union type"
+#| fig-width: 11
+#| fig-height: 5.5
+
+knitr::include_graphics(here("output", "figures", "fig_13_interval_by_type.png"))
+```
+
+@fig-interval shows the mean interval between first union and first birth, broken down by union type and cohort. Across all cohort-region combinations, married respondents have a longer interval (averaging 2.0--2.5 years) than cohabiting respondents (0.0--2.0 years). The union-to-birth interval for cohabiting couples is notably unstable and in some cohort-region cells approaches zero or turns negative, indicating that cohabitation and childbearing are near-simultaneous or that pregnancy precipitates cohabitation.
+
+```{r}
+#| label: fig-interval-dist
+#| fig-cap: "Distribution of union-to-birth interval by region and cohort"
+#| fig-width: 14
+#| fig-height: 6
+
+knitr::include_graphics(here("output", "figures", "fig_12_interval_dist.png"))
+```
+
+@fig-interval-dist shows the full distribution of intervals. The concentration of mass near zero, and the increasing left tail (births before unions), is consistent with the weakening of the normative sequence observed in @fig-sequencing.
+
+### Sex-stratified models
+
+Given the strong proportional hazards violation for sex, we estimate separate models for women and men.
+
+```{r}
+#| label: fig-sex-forest
+#| fig-cap: "First birth hazard ratios: Women vs. Men (education-stratified)"
+#| fig-width: 10
+#| fig-height: 5
+
+knitr::include_graphics(here("output", "figures", "fig_16_sex_forest_birth.png"))
+```
+
+@fig-sex-forest reveals important gendered differences in family formation. The Montevideo effect on first birth is substantially stronger for women (HR ≈ 1.30) than for men (HR ≈ 1.10), suggesting that the regional environment shapes women's fertility timing more strongly than men's. For union formation, the pattern is even more pronounced: women in Montevideo enter first unions 47% faster than their Buenos Aires counterparts (HR = 1.47), while men show a 28% acceleration (HR = 1.28). Cohort effects also differ by sex: among women, younger cohorts enter unions *faster* than older ones, while men show weaker cohort trends.
+
+### Interaction effects and robustness
+
+We test whether the education gradient in birth timing differs across regions by including a country × education interaction. The interaction is significant for medium education in Montevideo (HR = 0.68, *p* < .01), indicating that the fertility-delaying effect of medium education is *stronger* in Montevideo than in Buenos Aires. For high education, the interaction is marginal (*p* = 0.07), suggesting a broadly similar education gradient across regions at the top of the distribution.
+
+```{r}
+#| label: fig-sensitivity
+#| fig-cap: "Sensitivity analysis: Full model vs. age-35 restriction"
+#| fig-width: 10
+#| fig-height: 5
+
+knitr::include_graphics(here("output", "figures", "fig_17_sensitivity_35.png"))
+```
+
+@fig-sensitivity presents a robustness check addressing right-censoring in younger cohorts. When restricting the observation window to age 35 (rather than 50), all main effects remain virtually identical in sign, magnitude, and significance. The youngest cohort (1985--94) shows a slightly larger reduction in fertility hazard under the restricted specification (HR = 0.66 vs. 0.67), confirming that our main results are not driven by differential censoring patterns.
+
+### Union type and completed fertility
+
+The preceding analyses focus on the *timing* of first birth. To examine whether partnership histories also shape the *quantum* of fertility, we estimate Poisson regression models of children ever born (CEB) for women aged 40 and older, controlling for age and educational attainment.
+
+```{r}
+#| label: fig-poisson-ceb
+#| fig-cap: "Completed fertility (children ever born): incidence rate ratios by conjugal status and region"
+#| fig-width: 10
+#| fig-height: 5
+
+knitr::include_graphics(here("output", "figures", "fig_18_poisson_ceb.png"))
+```
+
+@fig-poisson-ceb compares incidence rate ratios (IRR) by conjugal status across regions. The strongest effect is the *partnership penalty*: women who never lived with a partner have substantially lower completed fertility in all regions, with an IRR of approximately 0.51 in Buenos Aires and 0.60 in Montevideo (both *p* < .001). This translates to 40--50% fewer children compared to women with cohabitation histories, confirming that partnership exposure is the dominant mechanism linking unions and fertility.
+
+The *marriage premium*, however, is more nuanced than the raw descriptives suggest. Once educational attainment is controlled, the difference between ever-married and ever-cohabiting women is modest (IRR ≈ 1.04--1.19) and not always statistically significant, particularly in Montevideo. This suggests that much of the raw marriage/cohabitation fertility differential is driven by educational composition rather than a direct causal effect of the union type itself. Education is, in fact, the strongest predictor of completed fertility: women with medium and high education have 32--36% fewer children than their low-education counterparts (IRR ≈ 0.64--0.68, *p* < .001).
+
+### Transition to second birth
+
+The analyses presented so far focus on the timing of first union and first birth. To examine whether the patterns of postponement and union-type differentiation extend to higher-order fertility, we estimate a Cox PH model for the transition from first to second birth, conditional on having had a first birth. The clock runs from the age at first birth, and the event is the second birth.
+
+```{r}
+#| label: fig-km-secondbirth
+#| fig-cap: "Kaplan-Meier failure curves for the transition from first to second birth, by region and birth cohort"
+#| fig-width: 10
+#| fig-height: 4.5
+
+knitr::include_graphics(here("output", "figures", "fig_11_km_second_birth.png"))
+```
+
+@fig-km-secondbirth reveals a clear pattern of postponement in the progression from first to second birth. In all three regions, older cohorts (1940--54 and 1955--64) had a second child more rapidly after the first, with approximately 75--80% reaching a second birth within 15 years. Younger cohorts, by contrast, show progressively slower transitions, with the 1985--94 cohort reaching approximately 60% in Buenos Aires. The pattern is broadly similar across regions, although Rest of Uruguay shows somewhat steeper curves for older cohorts, consistent with historically higher fertility in non-metropolitan areas.
+
+```{r}
+#| label: fig-forest-secondbirth
+#| fig-cap: "Cox PH model for time from first to second birth: hazard ratios by region, sex, cohort, and first union type. Stratified by education."
+#| fig-width: 9
+#| fig-height: 5
+
+knitr::include_graphics(here("output", "figures", "fig_12_forest_second_birth.png"))
+```
+
+@fig-forest-secondbirth presents the Cox PH hazard ratios. The most striking result is the strong cohort gradient: relative to the 1940--54 reference cohort, each successive cohort shows a progressively lower hazard of second birth. The 1985--94 cohort has a 30% lower hazard (HR = 0.70, *p* < .001), confirming that postponement extends well beyond the first birth. Notably, first union type also matters for second-birth progression: women and men whose first union was a cohabitation have an 18% lower hazard of reaching a second birth compared to those who married directly (HR = 0.82, *p* < .001), even after stratifying by education. This suggests that the cohabitation--fertility link is not limited to the *timing* of entry into parenthood but also shapes the *pace* of subsequent childbearing. Regional differences, by contrast, are negligible once education is controlled: neither Montevideo nor the rest of Uruguay differs significantly from Buenos Aires in second-birth timing.
+
+### Pre-marital cohabitation
+
+An important dimension of the cohabitation boom in the Southern Cone is the prevalence of *pre-marital cohabitation*---that is, couples who begin their first union as a cohabitation and later formalize it through marriage. Gaby Pedetti and colleagues have noted that this form of partnership sequencing is more frequent than commonly assumed in Uruguay.
+
+```{r}
+#| label: fig-premarital-cohab
+#| fig-cap: "First union type by cohort and region, distinguishing direct marriage, cohabitation without marriage, and pre-marital cohabitation"
+#| fig-width: 10
+#| fig-height: 5
+
+knitr::include_graphics(here("output", "figures", "fig_13_premarital_cohab.png"))
+```
+
+@fig-premarital-cohab decomposes the first union type into three categories: direct marriage, cohabitation that was never formalized, and pre-marital cohabitation (cohabited first, then married). Pre-marital cohabitation accounts for a substantial share of all first unions---peaking at 21--26% in the 1965--74 and 1975--84 cohorts in Montevideo and at approximately 20% in Buenos Aires and the rest of Uruguay. In the most recent cohort (1985--94), pre-marital cohabitation declines to 11--14%, not because fewer people cohabit before marriage, but because marriage itself has become rare: the dominant category is now cohabitation without any subsequent marriage. This pattern is consistent across all three regions, confirming that the shift away from marriage has been a Río de la Plata--wide phenomenon. Importantly, the stacked bars also make visible the rapid transformation in the overall union composition: among the 1940--54 cohort, direct marriage was the majority pathway (60--75%), whereas among the 1985--94 cohort, it accounts for only 5--10% of first unions.
+
+### Childlessness and age at first union
+
+A natural extension of the postponement analysis is to ask whether later entry into partnership translates into higher rates of permanent childlessness. If union formation increasingly occurs at ages when fecundability is declining, the proportion of ever-unioned individuals who never have a child may rise---even among those who do eventually form a partnership.
+
+```{r}
+#| label: fig-childlessness
+#| fig-cap: "Childlessness among ever-unioned respondents aged 35+. Panel A: observed rates by age at first union and region. Panel B: predicted probabilities from logistic regression (reference: women, 1965-74 cohort, medium education)."
+#| fig-width: 10
+#| fig-height: 10
+
+knitr::include_graphics(here("output", "figures", "fig_14_childlessness_by_union_age.png"))
+```
+
+@fig-childlessness confirms a steep positive association between age at first union and the probability of remaining childless. Among ever-unioned respondents aged 35 and over, childlessness rises monotonically with age at first union: from 3--8% for those who partnered before age 20, to 25--53% for those who first entered a union at age 35 or later (Panel A). Buenos Aires shows the highest rates of childlessness across all union-age categories, consistent with its more advanced postponement profile.
+
+A logistic regression of childlessness on age at first union, controlling for region, sex, cohort, and education, yields an odds ratio of 1.11 per additional year of delay (95% CI: 1.10--1.12, *p* < .001). In substantive terms, each year of postponement in union formation is associated with an 11% increase in the odds of remaining childless. Respondents from the rest of Uruguay have significantly lower odds of childlessness than those from Buenos Aires (OR = 0.70, *p* = .002), while Montevideo does not differ significantly. Men are more likely to remain childless than women (OR = 1.22, *p* = .014), and higher education is associated with higher childlessness (OR = 1.67 for high vs. low education, *p* < .001). The 1985--94 cohort shows by far the strongest effect (OR = 4.42, *p* < .001), although this likely reflects both genuine shifts and the still-incomplete fertility of this younger group. The predicted probability curves (Panel B) illustrate the gradient: for a woman in the 1965--74 cohort with medium education, the predicted probability of childlessness rises from approximately 3% at union age 15 to over 35% at union age 42.
+
+## Conclusions {#sec-conclusions}
+
+This study examined the relationship between conjugal trajectories and the onset of reproductive life across three Southern Cone regions---Buenos Aires, Montevideo, and the rest of Uruguay---using the Generations and Gender Survey (GGS-II) data [@gauthier2022ggs]. Our descriptive, event-history, multivariate, completed-fertility, second-birth, and pre-marital cohabitation analyses revealed several key findings that contribute to understanding the Second Demographic Transition in metropolitan and non-metropolitan contexts.
+
+**The near-universal shift to cohabitation.** The shift from marriage to cohabitation as the dominant mode of first union entry has been dramatic and strikingly parallel across all three regions. By the 1985--94 birth cohort, over 94% of first unions began as cohabitation in Buenos Aires, Montevideo, and the rest of Uruguay alike. This near-universal adoption of cohabitation as the entry point into partnership represents a fundamental transformation of the family formation calendar that transcends the metropolitan/non-metropolitan divide.
+
+**Cohabitation delays childbearing.** Our Cox models show that cohabitation is associated with a 35% lower hazard of transitioning to first birth compared to marriage, even after controlling for education, cohort, and sex. This finding is robust to stratification by education. The union-to-birth interval analysis confirms this pattern: married respondents wait on average 2.0--2.5 years before their first child, while cohabiting respondents average near-zero intervals, suggesting that pregnancy and cohabitation formation are near-simultaneous events for many couples.
+
+**Education is the dominant driver of birth timing divergence.** The education gradient in first birth timing is the most dramatic result in our analysis. Kaplan-Meier curves show a 40 percentage-point gap in the cumulative probability of first birth by age 30 between low- and high-education respondents---a gap that is far larger than the regional, cohort, or sex differentials. Stratified Cox models confirm that the education effect on birth timing is not an artifact of unmeasured heterogeneity in the baseline hazard. High education delays fertility (51% lower hazard than low education) but has a modest effect on union timing (16% reduction), suggesting that education primarily influences the *transition from union to parenthood*, not the formation of partnerships per se. Poisson models of completed fertility corroborate this finding: women with medium and high education have 32--36% fewer children than their low-education counterparts.
+
+**Partnership history and completed fertility.** Poisson regression models for women aged 40 and older confirm that conjugal status is a powerful predictor of the quantum of fertility. Never-partnered women have 40--50% fewer children than ever-cohabiting women. The marriage premium, however, is more nuanced: once educational attainment is controlled, the difference between ever-married and ever-cohabiting women is modest and not always statistically significant, particularly in Montevideo. This suggests that much of the raw marriage/cohabitation fertility differential is driven by educational composition rather than a direct effect of union type.
+
+**Sex-specific patterns.** Men have a substantially lower hazard of both union formation (20% lower) and first birth (34% lower) compared to women, consistent with gender differences in the social timing of these transitions. These effects are robust across model specifications and reflect both biological constraints and gendered social norms around the appropriate age for family formation.
+
+**Persistent regional differences.** Despite shared trends, important differences persist across the three regions. Montevideo and the rest of Uruguay respondents form first unions and have first children earlier than their Buenos Aires counterparts. These differences suggest that even within the broad convergence toward cohabitation and delayed partnering, regional context---including labour market conditions, housing access, educational institutions, and cultural norms---continues to shape the pace of family formation. The rest of Uruguay, in particular, displays earlier transitions and higher completed fertility, consistent with a metropolitan/non-metropolitan gradient in the pace of the second demographic transition.
+
+**The weakening normative sequence.** The share of respondents following the "normative" sequence of union first, then birth, has declined substantially across cohorts in all three regions. The growing share of births before union and of unions without births signals a fundamental change in the relationship between partnership and parenthood.
+
+**Postponement extends to second births.** The transition from first to second birth shows a similarly strong cohort gradient: the 1985--94 cohort has a 30% lower hazard of second birth compared to the 1940--54 cohort. Notably, cohabitation is associated with an 18% lower hazard of reaching a second birth compared to marriage, even after stratifying by education. This finding extends the cohabitation--fertility link beyond the timing of entry into parenthood to the pace of subsequent childbearing, and suggests that union type shapes reproductive behavior throughout the family-building process.
+
+**The lifecycle of pre-marital cohabitation.** Decomposing first unions into direct marriage, cohabitation without marriage, and pre-marital cohabitation (cohabited then married) reveals a distinctive lifecycle. Pre-marital cohabitation peaked at 21--26% of first unions in the 1965--84 cohorts, then declined to 11--14% in the youngest cohort---not because fewer people cohabit before marriage, but because marriage itself has become rare. Direct marriage collapsed from 60--75% of first unions (1940--54) to 5--10% (1985--94). This pattern is consistent across all three regions and confirms the irreversible nature of the shift away from marriage as the dominant pathway into partnership.
+
+### Limitations
+
+Several limitations should be acknowledged. Our analysis is based on cross-sectional retrospective reports, which are subject to recall bias, particularly for respondents recounting events that occurred decades ago. Moreover, our classification of conjugal status relies on the type of first union reported at the time of the survey, which may not adequately capture the complexity of conjugal trajectories accumulated over the preceding decades of reproductive life. Women and men who are classified as "ever cohabited" or "ever married" may have experienced multiple transitions---dissolution, repartnering, changes in union type---that our models do not fully capture. This concern is especially pertinent for the Poisson models of completed fertility, where the conjugal status variable summarizes a single snapshot of a potentially complex partnership history. The survey weights, while incorporated throughout, may not fully correct for non-response bias, especially among hard-to-reach populations. We have not exploited the full richness of the partnership histories, particularly regarding higher-order unions and the joint analysis of union dissolution and repartnering. The Buenos Aires sample is smaller than the Uruguayan samples, which limits our ability to detect small differences in subgroup analyses. The rest of Uruguay is a heterogeneous category spanning coastal, interior, and border regions with potentially distinct family formation patterns. Finally, while stratification by education addresses the most prominent proportional hazards violation, residual PH violations for sex and cohort remain and should be explored through time-varying coefficient models in future work.
+
+### Future directions
+
+Future work should extend this analysis in several directions. First, a decomposition of fertility decline into changes *between* partnership states (i.e., more people remaining unpartnered) versus changes *within* unions (i.e., lower fertility among those in partnerships) would clarify the mechanisms driving recent fertility declines. Prior work on Uruguay suggests that the fall in first-order fertility is explained primarily by behavioral changes within unions rather than by increases in the proportion of unpartnered individuals, and that a similar pattern holds for second-order fertility. This within-union perspective is largely absent from our current analysis and merits systematic investigation. Second, multi-partner fertility---having children with more than one partner across successive unions---emerges as a potentially important dimension for understanding changes in higher-order births, given the high levels of union instability in both countries. Third, exploiting sub-regional variation within the rest of Uruguay would allow a more granular analysis of the metropolitan/non-metropolitan gradient. Fourth, the upcoming Wave 2 panel data from GGS-II will enable longitudinal analysis of how partnership transitions shape the pace and quantum of fertility, addressing the limitation of relying on a single cross-sectional snapshot of conjugal status. Finally, a comparative framework extending to other Latin American cities covered by GGS-II would situate our findings within the broader regional context of the fertility postponement transition [@pardo2025; @roserobixby2009].
+## Annex: The Generations and Gender Survey {#sec-annex .appendix}
+
+### The GGS-II programme
+
+The Generations and Gender Survey (GGS) is a large-scale, cross-national survey programme coordinated by the Generations and Gender Programme (GGP), an infrastructure project hosted by the Netherlands Interdisciplinary Demographic Institute (NIDI) and funded by the European Commission and national agencies. The GGS-II---the second round of the programme---was launched in 2020 and modernized data collection methods relative to GGS-I, introducing Computer-Assisted Personal Interviewing (CAPI) and Computer-Assisted Web Interviewing (CAWI) modes [@gauthier2022ggs].
+
+As of 2024, more than 25 countries have participated in GGS-II, including Argentina (Buenos Aires metropolitan area) and Uruguay (Montevideo and surroundings)---the two populations studied in this paper. The survey collects retrospective life-course data from nationally representative samples of the resident population aged 18--79, with a longitudinal panel design featuring follow-up interviews approximately three years after Wave 1.
+
+### Fieldwork details
+
+| Feature | Buenos Aires (Argentina) | Montevideo (Uruguay) |
+|---|---|---|
+| Fieldwork period | August–December 2022 | October 2021–October 2022 |
+| Mode | CAPI | CAPI + CAWI |
+| Target age range | 18–79 | 18–79 |
+| Sample size (analytical) | 2,393 | 7,192 |
+| Dataset citation | @lago2024ar | @anzalone2023uy |
+
+: GGS-II fieldwork summary for Argentina and Uruguay {#tbl-ggs-fieldwork}
+
+### Core survey modules
+
+The GGS-II questionnaire covers several modules relevant to demographic research:
+
+- **Partnership history**: detailed chronology of all co-residential partnerships, including dates of formation and dissolution, whether the union was formalized as marriage, and the partner's characteristics.
+- **Fertility history**: dates of birth for all biological, adopted, and stepchildren, fertility intentions, and use of contraception.
+- **Household composition**: household roster, relationship to household head, and co-residence arrangements.
+- **Education and employment**: highest level of educational attainment (harmonized into ISCED levels), current employment status, and occupational category.
+- **Health and well-being**: self-rated health, psychological distress, and life satisfaction.
+- **Attitudes and values**: gender role attitudes, family obligation norms, and intergenerational support expectations.
+
+### The Harmonized Histories
+
+For this study, we use the **Harmonized Histories II** dataset [@schumann2024hh], which provides standardized partnership and fertility history variables across all participating countries. The harmonization follows procedures originally developed by @perelli2010hh and subsequently updated for GGS-II. The Harmonized Histories extract the following key variables used in our analysis:
+
+| Variable | Description | Source |
+|---|---|---|
+| `UNION_1` | Indicator for ever having lived with a partner | Partnership module |
+| `UNION_Y1` | Year of first co-residential union | Partnership module |
+| `MARR_1` | Indicator for marriage within first partnership | Partnership module |
+| `SEP_1` | Indicator for dissolution of first partnership | Partnership module |
+| `KID_1` | Indicator for ever having had a child | Fertility module |
+| `KID_Y1` | Year of first child's birth | Fertility module |
+| `EDU_3` | Educational attainment (3 levels: low/medium/high) | Education module |
+| `BORN_Y` | Respondent's year of birth | Demographics |
+| `SEX` | Respondent's sex | Demographics |
+| `ARID` | Unique respondent identifier | Administrative |
+
+: Key Harmonized Histories II variables used in this study {#tbl-hh-variables}
+
+Survey weights provided in the country-specific GGS-II files were merged via `ARID` and applied throughout. The variable-level metadata, including the exact question wording in each national language and the electronic questionnaire flow logic, is publicly available through the GGP Colectica Portal (<https://ggp.colectica.org>).
+
+### Data access and acknowledgment
+
+The GGS-II data are distributed by the GGP Data Archive under a data use agreement. Users are required to include the following acknowledgment:
+
+> This paper uses data from the Generations and Gender Programme (www.ggp-i.org). The Generations and Gender Programme has received funding from the European Commission, its Consortium Board Members, and National Funding Bodies, which are gratefully acknowledged.
+
+Additionally, the collection of GGS-II Wave 1 data in Argentina was co-financed by the Buenos Aires City Government---Finance Ministry through a loan from the Inter-American Development Bank.
+
+## References {.unnumbered}

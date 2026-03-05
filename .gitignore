@@ -1,0 +1,8 @@
+*.pdf
+.Rproj.user
+.Rhistory
+renv/library
+renv/staging
+renv/sandbox
+_freeze
+index_files
