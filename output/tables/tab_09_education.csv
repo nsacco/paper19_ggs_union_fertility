@@ -1,0 +1,10 @@
+country,education,n,pct_ever_union,mean_age_union,pct_ever_birth,mean_age_birth,mean_children,pct_cohab
+Buenos Aires,Low,447,68.5,25.6,74.7,24.8,2.01,74.8
+Buenos Aires,Medium,724,74.6,25.8,69.1,27.3,1.45,62.4
+Buenos Aires,High,893,70.9,28.5,54,29.7,1.04,65.9
+Montevideo,Low,1654,88,23.5,84.6,23.8,2.26,62.1
+Montevideo,Medium,1052,82.4,25.2,68.8,27.2,1.4,60.2
+Montevideo,High,941,82.9,26.9,64.6,29.5,1.28,57.2
+Rest of Uruguay,Low,1428,79.6,24.2,84.7,24,2.31,62.9
+Rest of Uruguay,Medium,818,81.3,25.5,73.7,26.1,1.56,59.8
+Rest of Uruguay,High,347,79.8,26.2,67.7,28.2,1.39,62.8
